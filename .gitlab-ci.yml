@@ -11,7 +11,8 @@ default:
 build-images:
   stage: build
   script:
-    - docker build --pull -t node-base base/node
+    # --no-cache so that apk upgrade really runs on every pipeline
+    - docker build --pull --no-cache -t node-base base/node
     - docker build --pull --no-cache -t web-base base/nginx
     - docker build -t $IMAGE-api:$CI_COMMIT_SHORT_SHA api
     - docker build -t $IMAGE-web:$CI_COMMIT_SHORT_SHA web
@@ -20,9 +21,13 @@ build-images:
 scan-images:
   stage: scan
   script:
-    - trivy image --severity HIGH,CRITICAL --exit-code 1 $IMAGE-api:$CI_COMMIT_SHORT_SHA
-    - trivy image --severity HIGH,CRITICAL --exit-code 1 $IMAGE-web:$CI_COMMIT_SHORT_SHA
-    - trivy image --severity HIGH,CRITICAL --exit-code 1 $IMAGE-proxy:$CI_COMMIT_SHORT_SHA
+    # scan all three before failing, so one run shows every finding
+    - |
+      failed=0
+      for s in api web proxy; do
+        trivy image --severity HIGH,CRITICAL --exit-code 1 "$IMAGE-$s:$CI_COMMIT_SHORT_SHA" || failed=1
+      done
+      test "$failed" -eq 0
 
 push-images:
   stage: push

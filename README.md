@@ -91,8 +91,10 @@ Open http://localhost:8089. Deleting the MongoDB pod keeps the data on its volum
 
 ## Vulnerability notes
 
-- `node:24-alpine` ships `npm`, whose bundled packages showed 19 `HIGH` findings. The `api` image removes `npm` after install and scanned with 0 `HIGH` or `CRITICAL`.
-- `nginx:alpine` carried 13 `HIGH` findings with fixes available, so `base/nginx` runs `apk upgrade`.
+- `node:24-alpine` ships `npm`, whose bundled packages showed 19 `HIGH` findings. The `api` image removes `npm` after install.
+- `nginx:alpine` carried 13 `HIGH` findings with fixes available.
+- The first pipeline run stopped at the scan: `busybox` in `node:24-alpine` had a `HIGH` CVE with a published fix.
+- Both base images now run `apk upgrade`, and the pipeline rebuilds them without cache.
 
 ## Repository activity
 
