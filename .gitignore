@@ -1,0 +1,14 @@
+secrets/
+node_modules/
+dist/
+
+# Obsidian folder notes
+app.md
+base/base.md
+base/node/node.md
+base/nginx/nginx.md
+api/api.md
+web/web.md
+web/src/src.md
+proxy/proxy.md
+images/images.md

@@ -1,0 +1,119 @@
+name: multi-service-app
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  # Shared base images: built only, never run (scale: 0)
+  node-base:
+    image: msa/node-base:1
+    build: ./base/node
+    scale: 0
+
+  web-base:
+    image: msa/web-base:1
+    build: ./base/nginx
+    scale: 0
+
+  api:
+    <<: *service
+    image: msa/api:1
+    build:
+      context: ./api
+      additional_contexts:
+        node-base: service:node-base
+    secrets: [mongo_password, redis_password]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [frontend, backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    <<: *service
+    image: msa/web:1
+    build:
+      context: ./web
+      additional_contexts:
+        node-base: service:node-base
+        web-base: service:web-base
+    networks: [frontend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  proxy:
+    <<: *service
+    image: msa/proxy:1
+    build:
+      context: ./proxy
+      additional_contexts:
+        web-base: service:web-base
+    ports: ["127.0.0.1:8088:8080"]
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    networks: [frontend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/proxy-health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mongo:
+    <<: *service
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: app
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
+    secrets: [mongo_password]
+    volumes: ["mongo-data:/data/db"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    <<: *service
+    image: redis:alpine
+    user: redis
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$(cat /run/secrets/redis_password)\""]
+    secrets: [redis_password]
+    volumes: ["redis-data:/data"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  mongo-data:
+  redis-data:
+
+secrets:
+  mongo_password:
+    file: ./secrets/mongo_password.txt
+  redis_password:
+    file: ./secrets/redis_password.txt
