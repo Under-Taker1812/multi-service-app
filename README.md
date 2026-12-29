@@ -94,4 +94,6 @@ Open http://localhost:8089. Deleting the MongoDB pod keeps the data on its volum
 - `node:24-alpine` ships `npm`, whose bundled packages showed 19 `HIGH` findings. The `api` image removes `npm` after install and scanned with 0 `HIGH` or `CRITICAL`.
 - `nginx:alpine` carried 13 `HIGH` findings with fixes available, so `base/nginx` runs `apk upgrade`.
 
-<!-- Repobeats chart goes here -->
+## Repository activity
+
+![Repobeats analytics](https://repobeats.axiom.co/api/embed/5cccf94e07845a40845dfe540ade7160aa073187.svg "Repobeats analytics image")
