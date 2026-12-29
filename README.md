@@ -70,7 +70,7 @@ Open http://localhost:8088. `docker compose down` keeps the data, `down -v` dele
 
 ## Run on Kubernetes
 
-Tested on the Kubernetes built into Docker Desktop, using the images built by Compose.
+Tested on the Kubernetes built into Docker Desktop, first with the images built by Compose, then with the images the pipeline pushed to Harbor (`kubectl set image`).
 
 ```bash
 kubectl create namespace msa
