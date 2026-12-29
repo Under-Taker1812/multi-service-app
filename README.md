@@ -86,7 +86,8 @@ Open http://localhost:8089. Deleting the MongoDB pod keeps the data on its volum
 
 `.gitlab-ci.yml` builds the three images, scans them with Trivy (fails on `HIGH` or `CRITICAL`) and pushes them to a private Harbor registry. It runs on a self-hosted runner tagged `lab` and needs three CI/CD variables: `HARBOR_REGISTRY`, `HARBOR_USER`, `HARBOR_PASSWORD`.
 
-<!-- SCREENSHOT 1: GitLab pipeline, three jobs passed -->
+![GitLab pipeline with the build, scan and push jobs passed](images/pipeline.png)
+
 <!-- SCREENSHOT 2: Harbor project with msa-api, msa-web, msa-proxy -->
 
 ## Vulnerability notes
@@ -95,6 +96,7 @@ Open http://localhost:8089. Deleting the MongoDB pod keeps the data on its volum
 - `nginx:alpine` carried 13 `HIGH` findings with fixes available.
 - The first pipeline run stopped at the scan: `busybox` in `node:24-alpine` had a `HIGH` CVE with a published fix.
 - Both base images now run `apk upgrade`, and the pipeline rebuilds them without cache.
+- The next run passed: no `HIGH` or `CRITICAL` findings in the three images, which were then pushed to Harbor.
 
 ## Repository activity
 
